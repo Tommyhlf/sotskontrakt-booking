@@ -767,9 +767,9 @@
 
   <script>
     // ==================== STATE & DEFAULTS ====================
-    // Вставьте сюда ссылку веб-приложения Google Apps Script для синхронизации всех 53 участников:
-    const CLOUD_SYNC_URL = '';
-    const STORAGE_KEY = 'sotskontrakt_app_v3';
+    // Живая синхронизация всех 53 участников через Google Таблицу:
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzPUPIKJkG-zWme58QwIVaK-8QgxshxW6r_s_hfDGhtoAZjf9qC5bBB9jjZPlwc2kRLNA/exec';
+    const STORAGE_KEY = 'sotskontrakt_app_v4';
     const nowDate = new Date();
     const currentMonthKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
     const DAYS = [20, 21, 22, 23, 24].map(day => {
@@ -870,7 +870,7 @@
               newlyAdded.forEach(b => notifyMentorNewBooking(b));
             }
           }
-          if (data.settings && Object.keys(data.settings).length) {
+          if (data.settings && data.settings.v === 4) {
             state.settings = { ...state.settings, ...data.settings };
           }
           saveState();
@@ -1647,6 +1647,7 @@
       state.settings.duration = Number(document.getElementById('set-duration').value);
       state.settings.giftMessage = document.getElementById('set-gift').value.trim() || DEFAULT_SETTINGS.giftMessage;
 
+      state.settings.v = 4;
       saveState();
       cloudPost({ action: 'save_settings', settings: state.settings });
       document.getElementById('hero-mentor-name').textContent = state.settings.mentorName;
