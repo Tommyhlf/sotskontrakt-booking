@@ -276,6 +276,37 @@
       pointer-events: none;
     }
 
+    /* Upgraded Scroll Cascade & Light-Shift FX */
+    @keyframes slotPopIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .slot-card {
+      animation: slotPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .slot-card:nth-child(6n+2) { animation-delay: 0.03s; }
+    .slot-card:nth-child(6n+3) { animation-delay: 0.06s; }
+    .slot-card:nth-child(6n+4) { animation-delay: 0.09s; }
+    .slot-card:nth-child(6n+5) { animation-delay: 0.12s; }
+    .slot-card:nth-child(6n+6) { animation-delay: 0.15s; }
+    .lux-section {
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    #scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 45;
+      opacity: 0;
+      transform: translateY(12px) scale(0.9);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #scroll-top-btn.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -2146,19 +2177,25 @@
         const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         if (bar) bar.style.width = `${Math.min(100, (scrollTop / docH) * 100)}%`;
 
+        const topBtn = document.getElementById('scroll-top-btn');
+        if (topBtn) topBtn.classList.toggle('visible', scrollTop > 220);
+
         if (heroImg) {
-          const offset = Math.min(36, scrollTop * 0.22);
-          heroImg.style.transform = `translate3d(0, ${offset}px, 0) scale(1.08)`;
+          const offset = Math.min(44, scrollTop * 0.26);
+          const zoom = 1.08 + Math.min(0.06, scrollTop * 0.00018);
+          heroImg.style.transform = `translate3d(0, ${offset}px, 0) scale(${zoom.toFixed(3)})`;
         }
         [
-          { el: midImg, speed: 0.14 },
-          { el: botImg, speed: 0.18 },
+          { el: midImg, speed: 0.18 },
+          { el: botImg, speed: 0.22 },
         ].forEach(item => {
           if (!item.el || !item.el.parentElement) return;
           const rect = item.el.parentElement.getBoundingClientRect();
           const centerDelta = (rect.top + rect.height / 2) - window.innerHeight / 2;
-          const shift = Math.max(-42, Math.min(42, centerDelta * item.speed));
-          item.el.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0) scale(1.06)`;
+          const shift = Math.max(-52, Math.min(52, centerDelta * item.speed));
+          const prox = Math.max(0, 1 - Math.abs(centerDelta) / (window.innerHeight * 0.8));
+          item.el.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0) scale(${(1.06 + prox * 0.04).toFixed(3)})`;
+          item.el.parentElement.style.borderColor = `rgba(255, 255, 255, ${(0.10 + prox * 0.14).toFixed(2)})`;
         });
       }
 
