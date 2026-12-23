@@ -123,16 +123,19 @@
     }
     .slot-free {
       background: linear-gradient(145deg, #0b0e17 0%, #141a2b 52%, #07090f 100%);
-      border: 1px solid rgba(96, 165, 250, 0.30);
-      box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16), 0 6px 18px -8px rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18), 0 6px 18px -8px rgba(0, 0, 0, 0.8);
     }
+    .slot-free::after {
+      background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.16), transparent);
+      animation: shimmerSweep 5.8s ease-in-out infinite;
+    }
+    .slot-free:nth-child(3n+2)::after { animation-delay: 1.4s; }
+    .slot-free:nth-child(3n+3)::after { animation-delay: 2.8s; }
     .slot-free:hover {
       transform: translateY(-3px) scale(1.02);
-      border-color: rgba(245, 194, 107, 0.75);
+      border-color: rgba(245, 194, 107, 0.8);
       box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.35), 0 12px 28px -8px rgba(59, 130, 246, 0.50);
-    }
-    .slot-free:hover::after {
-      animation: shimmerSweep 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .slot-booked {
@@ -169,16 +172,15 @@
       position: absolute;
       inset: 0;
       width: 50%;
-      background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.18), transparent);
+      background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.15), transparent);
       transform: translateX(-140%) skewX(-22deg);
+      animation: shimmerSweep 6.4s ease-in-out infinite;
       pointer-events: none;
     }
+    .day-card-gloss:nth-child(even)::after { animation-delay: 2.2s; }
     .day-card-gloss:hover {
       transform: translateY(-2px);
       border-color: rgba(96, 165, 250, 0.55);
-    }
-    .day-card-gloss:hover::after {
-      animation: shimmerSweep 0.8s ease;
     }
     .day-card-active {
       background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(15, 23, 42, 0.92) 55%, rgba(245, 194, 107, 0.18));
@@ -218,10 +220,12 @@
       position: absolute;
       inset: 0;
       width: 55%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
       transform: translateX(-140%) skewX(-22deg);
+      animation: shimmerSweep 5.2s ease-in-out infinite;
       pointer-events: none;
     }
+    .btn-lux-obsidian::after { animation-delay: 2.4s; }
     .btn-lux-gold:hover {
       transform: translateY(-2px) scale(1.02);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 12px 28px -6px rgba(245, 194, 107, 0.8);
@@ -1152,21 +1156,29 @@
         const bookedCount = state.bookings.filter(b => b.day === d.day).length;
         const freeCount = Math.max(0, daySlots.length - bookedCount);
         const isSelected = selectedDay === d.day;
+        const subHint = d.day === todayDateNum
+          ? '<span class="text-[11px] font-semibold text-amber-300">● Сегодня</span>'
+          : (d.weekday === 'Пт'
+            ? `<span class="text-[11px] text-slate-400">до ${state.settings.fridayEndTime || '15:30'}</span>`
+            : '<span class="text-[11px] text-slate-500">до ' + (state.settings.endTime || '16:30') + '</span>');
         return `
           <button
             onclick="selectDay(${d.day})"
-            class="day-card-gloss text-left p-3.5 rounded-xl border cursor-pointer ${
+            class="day-card-gloss flex flex-col justify-between text-left p-3 rounded-xl border cursor-pointer min-h-[88px] ${
               isSelected ? 'day-card-active' : ''
             }"
           >
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-medium ${isSelected ? 'text-amber-200' : 'text-slate-400'}">${d.weekday}${d.day === todayDateNum ? ' · Сегодня' : ''}${d.weekday === 'Пт' ? ' · до ' + (state.settings.fridayEndTime || '15:30') : ''}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full ${
+            <div class="flex items-center justify-between gap-1.5 w-full">
+              <span class="text-xs font-semibold whitespace-nowrap ${isSelected ? 'text-amber-200' : 'text-slate-400'}">${d.weekday}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
                 freeCount > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25' : 'bg-black/60 text-neutral-400'
               } font-semibold tabular-nums">${freeCount} своб.</span>
             </div>
-            <div class="mt-1.5 text-lg font-bold tabular-nums text-white">
-              ${d.day} <span class="text-xs font-normal text-slate-400">${currentMonthName}</span>
+            <div class="mt-2">
+              <div class="text-lg font-bold tabular-nums text-white leading-tight whitespace-nowrap">
+                ${d.day} <span class="text-xs font-normal text-slate-400">${currentMonthName}</span>
+              </div>
+              <div class="mt-0.5 leading-none">${subHint}</div>
             </div>
           </button>
         `;
