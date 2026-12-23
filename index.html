@@ -770,13 +770,14 @@
     // Вставьте сюда ссылку веб-приложения Google Apps Script для синхронизации всех 53 участников:
     const CLOUD_SYNC_URL = '';
     const STORAGE_KEY = 'sotskontrakt_app_v3';
+    const nowDate = new Date();
+    const currentMonthKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
     const DAYS = [20, 21, 22, 23, 24].map(day => {
-      const now = new Date();
-      const wd = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][new Date(now.getFullYear(), now.getMonth(), day).getDay()];
+      const wd = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][new Date(nowDate.getFullYear(), nowDate.getMonth(), day).getDay()];
       return { day, weekday: wd };
     });
     const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-    const currentMonthName = MONTHS_GEN[new Date().getMonth()];
+    const currentMonthName = MONTHS_GEN[nowDate.getMonth()];
 
     const DEFAULT_SETTINGS = {
       mentorName: '',
@@ -827,14 +828,17 @@
           if (!mergedSettings.startTime) mergedSettings.startTime = '08:30';
           if (!mergedSettings.endTime) mergedSettings.endTime = '16:30';
           if (!mergedSettings.fridayEndTime) mergedSettings.fridayEndTime = '15:30';
+          const isNewMonth = parsed.monthKey && parsed.monthKey !== currentMonthKey;
           return {
+            monthKey: currentMonthKey,
             settings: mergedSettings,
-            bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [...DEMO_BOOKINGS],
-            myBookingId: parsed.myBookingId || null,
+            bookings: isNewMonth ? [] : (Array.isArray(parsed.bookings) ? parsed.bookings : []),
+            myBookingId: isNewMonth ? null : (parsed.myBookingId || null),
           };
         }
       } catch (e) {}
       return {
+        monthKey: currentMonthKey,
         settings: { ...DEFAULT_SETTINGS },
         bookings: [],
         myBookingId: null,
