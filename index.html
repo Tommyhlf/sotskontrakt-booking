@@ -550,22 +550,33 @@
             <input id="set-password" type="text" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Начало приёма (час)</label>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Начало приёма</label>
             <select id="set-start" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]">
-              <option value="8">08:00</option>
-              <option value="9">09:00</option>
-              <option value="10">10:00</option>
-              <option value="11">11:00</option>
+              <option value="08:00">08:00</option>
+              <option value="08:30">08:30</option>
+              <option value="09:00">09:00</option>
+              <option value="09:30">09:30</option>
+              <option value="10:00">10:00</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Конец приёма (час)</label>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Конец приёма (обычные дни)</label>
             <select id="set-end" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]">
-              <option value="16">16:00</option>
-              <option value="17">17:00</option>
-              <option value="18">18:00</option>
-              <option value="19">19:00</option>
-              <option value="20">20:00</option>
+              <option value="15:30">15:30</option>
+              <option value="16:00">16:00</option>
+              <option value="16:30">16:30</option>
+              <option value="17:00">17:00</option>
+              <option value="18:00">18:00</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Конец приёма в пятницу (Пт)</label>
+            <select id="set-friday-end" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--foreground)]">
+              <option value="14:30">14:30</option>
+              <option value="15:00">15:00</option>
+              <option value="15:30">15:30</option>
+              <option value="16:00">16:00</option>
+              <option value="16:30">16:30</option>
             </select>
           </div>
           <div>
@@ -744,8 +755,9 @@
     const DEFAULT_SETTINGS = {
       mentorName: '',
       password: '2026',
-      startHour: 9,
-      endHour: 18,
+      startTime: '08:30',
+      endTime: '16:30',
+      fridayEndTime: '15:30',
       duration: 20,
       giftMessage: 'Чтобы отчётные дни с 20 по 24 число проходили легко, красиво и без путаницы в чате. Спасибо за поддержку и заботу о каждом из нас!',
       giftSeen: false,
@@ -755,7 +767,7 @@
       { id: 'b1', day: 21, time: '09:00', firstName: 'Анна', lastName: 'Соколова', phone: '+7 (916) 245-18-30', note: 'Чеки и акты готовы', done: true },
       { id: 'b2', day: 21, time: '09:20', firstName: 'Дмитрий', lastName: 'Кузнецов', phone: '+7 (926) 811-44-02', note: 'Вопрос по накладной', done: true },
       { id: 'b3', day: 21, time: '10:00', firstName: 'Мария', lastName: 'Петрова', phone: '+7 (903) 519-72-14', note: '', done: false },
-      { id: 'b4', day: 21, time: '11:40', firstName: 'Сергей', lastName: 'Волков', phone: '+7 (985) 330-91-55', note: 'Отчёт за декабрь', done: false },
+      { id: 'b4', day: 21, time: '11:00', firstName: 'Сергей', lastName: 'Волков', phone: '+7 (985) 330-91-55', note: 'Отчёт за декабрь', done: false },
       { id: 'b5', day: 22, time: '09:40', firstName: 'Екатерина', lastName: 'Морозова', phone: '+7 (915) 602-38-19', note: '', done: false },
       { id: 'b6', day: 22, time: '13:00', firstName: 'Алексей', lastName: 'Новиков', phone: '+7 (925) 477-10-63', note: 'Принесу оригиналы', done: false },
       { id: 'b7', day: 22, time: '15:20', firstName: 'Ольга', lastName: 'Фёдорова', phone: '+7 (909) 128-64-90', note: '', done: false },
@@ -785,6 +797,9 @@
           if (mergedSettings.giftMessage && mergedSettings.giftMessage.includes('с 21 по 24')) {
             mergedSettings.giftMessage = mergedSettings.giftMessage.replace('с 21 по 24', 'с 20 по 24');
           }
+          if (!mergedSettings.startTime) mergedSettings.startTime = '08:30';
+          if (!mergedSettings.endTime) mergedSettings.endTime = '16:30';
+          if (!mergedSettings.fridayEndTime) mergedSettings.fridayEndTime = '15:30';
           return {
             settings: mergedSettings,
             bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [...DEMO_BOOKINGS],
@@ -848,12 +863,32 @@
     }
 
     // ==================== SLOT GENERATION ====================
-    function generateTimeSlots() {
+    function parseTimeToMin(str, fallbackMin) {
+      if (!str || !String(str).includes(':')) return fallbackMin;
+      const [h, m] = String(str).split(':').map(Number);
+      return (isNaN(h) ? 0 : h * 60) + (isNaN(m) ? 0 : m);
+    }
+
+    function isFridayDay(dayNum) {
+      const info = DAYS.find(d => d.day === Number(dayNum));
+      return info ? info.weekday === 'Пт' : false;
+    }
+
+    function generateTimeSlots(dayNum) {
       const slots = [];
-      const start = Number(state.settings.startHour) * 60;
-      const end = Number(state.settings.endHour) * 60;
+      const start = parseTimeToMin(state.settings.startTime || '08:30', 8 * 60 + 30);
+      const morningEnd = 11 * 60 + 30; // Утренний приём до 11:30
+      const afternoonStart = 13 * 60;  // После обеда (12:00–13:00) с 13:00
+      const endStr = isFridayDay(dayNum) ? (state.settings.fridayEndTime || '15:30') : (state.settings.endTime || '16:30');
+      const end = parseTimeToMin(endStr, 16 * 60 + 30);
       const step = Number(state.settings.duration);
-      for (let m = start; m + step <= end; m += step) {
+
+      for (let m = start; m + step <= morningEnd; m += step) {
+        const hh = String(Math.floor(m / 60)).padStart(2, '0');
+        const mm = String(m % 60).padStart(2, '0');
+        slots.push(`${hh}:${mm}`);
+      }
+      for (let m = afternoonStart; m + step <= end; m += step) {
         const hh = String(Math.floor(m / 60)).padStart(2, '0');
         const mm = String(m % 60).padStart(2, '0');
         slots.push(`${hh}:${mm}`);
@@ -967,11 +1002,11 @@
       }
 
       // Day cards (Unified Luxury Obsidian Style)
-      const allSlots = generateTimeSlots();
       const dayCardsEl = document.getElementById('day-cards');
       dayCardsEl.innerHTML = DAYS.map(d => {
+        const daySlots = generateTimeSlots(d.day);
         const bookedCount = state.bookings.filter(b => b.day === d.day).length;
-        const freeCount = Math.max(0, allSlots.length - bookedCount);
+        const freeCount = Math.max(0, daySlots.length - bookedCount);
         const isSelected = selectedDay === d.day;
         return `
           <button
@@ -981,7 +1016,7 @@
             }"
           >
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium ${isSelected ? 'text-amber-200' : 'text-slate-400'}">${d.weekday}</span>
+              <span class="text-xs font-medium ${isSelected ? 'text-amber-200' : 'text-slate-400'}">${d.weekday}${d.weekday === 'Пт' ? ' · до ' + (state.settings.fridayEndTime || '15:30') : ''}</span>
               <span class="text-xs px-2 py-0.5 rounded-full ${
                 freeCount > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25' : 'bg-black/60 text-neutral-400'
               } font-semibold tabular-nums">${freeCount} своб.</span>
@@ -993,7 +1028,9 @@
         `;
       }).join('');
 
-      document.getElementById('selected-day-title').textContent = `${selectedDay} ${currentMonthName}`;
+      const selStart = state.settings.startTime || '08:30';
+      const selEnd = isFridayDay(selectedDay) ? (state.settings.fridayEndTime || '15:30') : (state.settings.endTime || '16:30');
+      document.getElementById('selected-day-title').textContent = `${selectedDay} ${currentMonthName} (${selStart}–${selEnd} · обед 12:00–13:00)`;
 
       // Filter buttons
       document.querySelectorAll('.tfilter-btn').forEach(btn => {
@@ -1006,6 +1043,7 @@
       });
 
       // Slots grid (Clean v1 style + Black "Занято" slots!)
+      const allSlots = generateTimeSlots(selectedDay);
       const filteredSlots = allSlots.filter(t => timeFilter === 'all' || getTimePeriod(t) === timeFilter);
       const dayBookings = state.bookings.filter(b => b.day === selectedDay);
       const gridEl = document.getElementById('slots-grid');
@@ -1239,7 +1277,7 @@
 
     // ==================== ADMIN DASHBOARD RENDERING ====================
     function renderAdminView() {
-      const totalSlots = generateTimeSlots().length * DAYS.length;
+      const totalSlots = DAYS.reduce((acc, d) => acc + generateTimeSlots(d.day).length, 0);
       const booked = state.bookings.length;
       const done = state.bookings.filter(b => b.done).length;
       const pending = booked - done;
@@ -1513,24 +1551,28 @@
     function populateSettingsForm() {
       document.getElementById('set-mentor').value = state.settings.mentorName;
       document.getElementById('set-password').value = state.settings.password;
-      document.getElementById('set-start').value = state.settings.startHour;
-      document.getElementById('set-end').value = state.settings.endHour;
+      document.getElementById('set-start').value = state.settings.startTime || '08:30';
+      document.getElementById('set-end').value = state.settings.endTime || '16:30';
+      document.getElementById('set-friday-end').value = state.settings.fridayEndTime || '15:30';
       document.getElementById('set-duration').value = state.settings.duration;
       document.getElementById('set-gift').value = state.settings.giftMessage;
     }
 
     function saveSettings(e) {
       e.preventDefault();
-      const start = Number(document.getElementById('set-start').value);
-      const end = Number(document.getElementById('set-end').value);
-      if (end <= start) {
+      const startTime = document.getElementById('set-start').value;
+      const endTime = document.getElementById('set-end').value;
+      const fridayEndTime = document.getElementById('set-friday-end').value;
+      const startMin = parseTimeToMin(startTime, 510);
+      if (parseTimeToMin(endTime, 990) <= startMin || parseTimeToMin(fridayEndTime, 930) <= startMin) {
         showToast('Конец приёма должен быть позже начала', 'error');
         return;
       }
       state.settings.mentorName = document.getElementById('set-mentor').value.trim();
       state.settings.password = document.getElementById('set-password').value.trim() || '2026';
-      state.settings.startHour = start;
-      state.settings.endHour = end;
+      state.settings.startTime = startTime;
+      state.settings.endTime = endTime;
+      state.settings.fridayEndTime = fridayEndTime;
       state.settings.duration = Number(document.getElementById('set-duration').value);
       state.settings.giftMessage = document.getElementById('set-gift').value.trim() || DEFAULT_SETTINGS.giftMessage;
 
