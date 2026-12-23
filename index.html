@@ -911,7 +911,7 @@
     function generateTimeSlots(dayNum) {
       const slots = [];
       const start = parseTimeToMin(state.settings.startTime || '08:30', 8 * 60 + 30);
-      const morningEnd = 11 * 60 + 30; // Утренний приём до 11:30
+      const morningEnd = 11 * 60 + 45; // Утренние слоты включая 11:30 (до обеда 12:00–13:00)
       const afternoonStart = 13 * 60;  // После обеда (12:00–13:00) с 13:00
       const endStr = isFridayDay(dayNum) ? (state.settings.fridayEndTime || '15:30') : (state.settings.endTime || '16:30');
       const end = parseTimeToMin(endStr, 16 * 60 + 30);
