@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Соцконтракт" />
@@ -24,6 +24,14 @@
       --error: #f87171;
       --success: #34d399;
       --warning: #fbbf24;
+    }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+      touch-action: manipulation;
+    }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
     }
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(12px); }
@@ -282,7 +290,7 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <div class="max-w-5xl mx-auto px-4 py-5 sm:py-7 space-y-5">
+  <div class="max-w-5xl w-full mx-auto px-4 py-5 sm:py-7 space-y-5 overflow-x-hidden">
     <!-- Top Hero Card with Updated Nano Banana Visual -->
     <header class="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
       <div class="relative min-h-[235px] sm:min-h-[230px] w-full overflow-hidden flex flex-col justify-between p-4 sm:p-5 gap-8">
@@ -982,7 +990,7 @@
     let currentView = 'user';
     let adminUnlocked = false;
     let adminSub = 'list';
-    let adminViewMode = 'table';
+    let adminViewMode = window.innerWidth < 640 ? 'cards' : 'table';
     const todayDateNum = new Date().getDate();
     let selectedDay = (todayDateNum >= 20 && todayDateNum <= 24) ? todayDateNum : 20;
     let timeFilter = 'all';
