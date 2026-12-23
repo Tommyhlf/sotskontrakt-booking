@@ -219,7 +219,7 @@
             <span>Группа MAX · Соцконтракт</span>
           </div>
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/50 border border-white/15 text-white/90 text-xs font-medium glass-pill">
-            <span>53 участника</span>
+            <span id="hero-booked-counter" class="tabular-nums">Записалось: 0 из 53</span>
           </div>
         </div>
 
@@ -299,7 +299,7 @@
               <p class="text-xs text-slate-300/80 mt-0.5">Отчётный период: с 20 по 24 число. Чужие контакты скрыты.</p>
             </div>
             <div class="text-xs text-slate-300/80 px-2.5 py-1 rounded-full bg-black/45 border border-white/10 glass-pill">
-              Приём по <span id="slot-duration-label" class="font-semibold text-amber-200">20 мин</span>
+              Приём по <span id="slot-duration-label" class="font-semibold text-amber-200">15 мин</span>
             </div>
           </div>
 
@@ -404,6 +404,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-notif-toggle"
+            onclick="toggleBrowserNotifications()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer"
+          >
+            🔔 Уведомления
+          </button>
           <button
             onclick="openGiftModal()"
             class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25 transition cursor-pointer"
@@ -743,7 +750,7 @@
     // ==================== STATE & DEFAULTS ====================
     // Вставьте сюда ссылку веб-приложения Google Apps Script для синхронизации всех 53 участников:
     const CLOUD_SYNC_URL = '';
-    const STORAGE_KEY = 'sotskontrakt_app_v1';
+    const STORAGE_KEY = 'sotskontrakt_app_v3';
     const DAYS = [20, 21, 22, 23, 24].map(day => {
       const now = new Date();
       const wd = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][new Date(now.getFullYear(), now.getMonth(), day).getDay()];
@@ -758,7 +765,7 @@
       startTime: '08:30',
       endTime: '16:30',
       fridayEndTime: '15:30',
-      duration: 20,
+      duration: 15,
       giftMessage: 'Чтобы отчётные дни с 20 по 24 число проходили легко, красиво и без путаницы в чате. Спасибо за поддержку и заботу о каждом из нас!',
       giftSeen: false,
     };
@@ -781,7 +788,8 @@
     let adminUnlocked = false;
     let adminSub = 'list';
     let adminViewMode = 'table';
-    let selectedDay = 20;
+    const todayDateNum = new Date().getDate();
+    let selectedDay = (todayDateNum >= 20 && todayDateNum <= 24) ? todayDateNum : 20;
     let timeFilter = 'all';
     let adminDayFilter = 'all';
     let pendingSlot = null;
@@ -809,7 +817,7 @@
       } catch (e) {}
       return {
         settings: { ...DEFAULT_SETTINGS },
-        bookings: [...DEMO_BOOKINGS],
+        bookings: [],
         myBookingId: null,
       };
     }
@@ -831,7 +839,14 @@
         const res = await fetch(url, { method: 'GET' });
         const data = await res.json();
         if (data && data.ok) {
-          if (Array.isArray(data.bookings)) state.bookings = data.bookings;
+          const prevIds = new Set(state.bookings.map(b => b.id));
+          if (Array.isArray(data.bookings)) {
+            const newlyAdded = data.bookings.filter(b => !prevIds.has(b.id));
+            state.bookings = data.bookings;
+            if (adminUnlocked && newlyAdded.length && prevIds.size > 0) {
+              newlyAdded.forEach(b => notifyMentorNewBooking(b));
+            }
+          }
           if (data.settings && Object.keys(data.settings).length) {
             state.settings = { ...state.settings, ...data.settings };
           }
@@ -988,6 +1003,7 @@
       const mName = (state.settings.mentorName || '').trim();
       document.getElementById('hero-mentor-name').textContent = mName;
       document.getElementById('hero-mentor-wrap').classList.toggle('hidden', !mName);
+      document.getElementById('hero-booked-counter').textContent = `Записалось: ${state.bookings.length} из 53`;
       document.getElementById('slot-duration-label').textContent = `${state.settings.duration} мин`;
 
       // My booking banner
@@ -1015,8 +1031,8 @@
               isSelected ? 'day-card-active' : ''
             }"
           >
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium ${isSelected ? 'text-amber-200' : 'text-slate-400'}">${d.weekday}${d.weekday === 'Пт' ? ' · до ' + (state.settings.fridayEndTime || '15:30') : ''}</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-medium ${isSelected ? 'text-amber-200' : 'text-slate-400'}">${d.weekday}${d.day === todayDateNum ? ' · Сегодня' : ''}${d.weekday === 'Пт' ? ' · до ' + (state.settings.fridayEndTime || '15:30') : ''}</span>
               <span class="text-xs px-2 py-0.5 rounded-full ${
                 freeCount > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25' : 'bg-black/60 text-neutral-400'
               } font-semibold tabular-nums">${freeCount} своб.</span>
@@ -1277,6 +1293,8 @@
 
     // ==================== ADMIN DASHBOARD RENDERING ====================
     function renderAdminView() {
+      document.getElementById('hero-booked-counter').textContent = `Записалось: ${state.bookings.length} из 53`;
+      updateNotifButtonUI();
       const totalSlots = DAYS.reduce((acc, d) => acc + generateTimeSlots(d.day).length, 0);
       const booked = state.bookings.length;
       const done = state.bookings.filter(b => b.done).length;
@@ -1597,6 +1615,53 @@
       saveState();
       renderAdminView();
       showToast('Демо-данные восстановлены', 'info');
+    }
+
+    // ==================== MENTOR NOTIFICATIONS ====================
+    function updateNotifButtonUI() {
+      const btn = document.getElementById('btn-notif-toggle');
+      if (!btn) return;
+      const enabled = ('Notification' in window) && Notification.permission === 'granted' && state.settings.browserNotifs !== false;
+      btn.textContent = enabled ? '🔔 Уведомления вкл' : '🔔 Уведомления';
+      btn.className = enabled
+        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/35 transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer';
+    }
+
+    function toggleBrowserNotifications() {
+      if (!('Notification' in window)) {
+        showToast('Браузер не поддерживает push-уведомления', 'info');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        state.settings.browserNotifs = state.settings.browserNotifs === false ? true : false;
+        saveState();
+        updateNotifButtonUI();
+        showToast(state.settings.browserNotifs ? 'Уведомления включены' : 'Уведомления выключены', 'info');
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          state.settings.browserNotifs = true;
+          saveState();
+          updateNotifButtonUI();
+          showToast('Уведомления о новых записях включены!', 'success');
+          new Notification('Соцконтракт · Запись на отчёт', {
+            body: 'Уведомления для наставника успешно подключены ✅',
+          });
+        } else {
+          showToast('Разрешите уведомления в настройках браузера', 'error');
+        }
+      });
+    }
+
+    function notifyMentorNewBooking(b) {
+      showToast(`Новая запись: ${b.firstName} ${b.lastName} · ${b.day} ${currentMonthName}, ${b.time}`, 'success');
+      if (('Notification' in window) && Notification.permission === 'granted' && state.settings.browserNotifs !== false) {
+        new Notification('Новая запись · Соцконтракт', {
+          body: `${b.firstName} ${b.lastName} записался(ась) на ${b.day} ${currentMonthName} в ${b.time} (${b.phone})`,
+        });
+      }
     }
 
     // ==================== UTILITIES & CONFETTI ====================
