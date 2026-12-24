@@ -1071,14 +1071,20 @@
     let pendingSlot = null;
     let duplicateMatchId = null;
 
+    function formatMentorName(name) {
+      return String(name || '').trim().replace(/(^|\s)([а-яёa-z])/g, (_, sp, ch) => sp + ch.toUpperCase());
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           const mergedSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
-          if (!mergedSettings.mentorName || mergedSettings.mentorName === 'Елена Викторовна' || /соо?моновна|саномовна/i.test(mergedSettings.mentorName)) {
+          if (!mergedSettings.mentorName || mergedSettings.mentorName === 'Елена Викторовна') {
             mergedSettings.mentorName = 'Сэсэгма Сомоновна';
+          } else {
+            mergedSettings.mentorName = formatMentorName(mergedSettings.mentorName);
           }
           if (mergedSettings.giftMessage && (mergedSettings.giftMessage.includes('с 21 по 24') || mergedSettings.giftMessage.includes('с 20 по 24'))) {
             mergedSettings.giftMessage = mergedSettings.giftMessage.replace('с 21 по 24', 'с 20 по 27').replace('с 20 по 24', 'с 20 по 27');
@@ -1132,8 +1138,8 @@
           if (data.settings && data.settings.v === 4) {
             state.settings = { ...state.settings, ...data.settings };
           }
-          if (state.settings.mentorName && /соо?моновна|саномовна/i.test(state.settings.mentorName)) {
-            state.settings.mentorName = state.settings.mentorName.replace(/соо?моновна|саномовна/i, 'Сомоновна');
+          if (state.settings.mentorName) {
+            state.settings.mentorName = formatMentorName(state.settings.mentorName);
           }
           const nextSnapshot = JSON.stringify(state.bookings) + JSON.stringify(state.settings);
           if (nextSnapshot !== prevSnapshot) {
@@ -1288,7 +1294,7 @@
     // ==================== USER VIEW RENDERING ====================
     function renderUserView() {
       document.getElementById('hero-month-name').textContent = currentMonthName;
-      const mName = (state.settings.mentorName || '').trim();
+      const mName = formatMentorName(state.settings.mentorName || '');
       document.getElementById('hero-mentor-name').textContent = mName;
       document.getElementById('hero-mentor-wrap').classList.toggle('hidden', !mName);
       document.getElementById('hero-booked-counter').textContent = `Записалось: ${state.bookings.length} из 53`;
