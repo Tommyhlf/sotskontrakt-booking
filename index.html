@@ -393,7 +393,7 @@
               Запись на отчётность
             </h1>
             <p class="text-xs sm:text-sm text-white/80 mt-0.5">
-              20–24 <span id="hero-month-name">декабря</span><span id="hero-mentor-wrap" class="hidden"> · Наставник: <span id="hero-mentor-name" class="font-medium text-white"></span></span>
+              20–27 <span id="hero-month-name">декабря</span><span id="hero-mentor-wrap" class="hidden"> · Наставник: <span id="hero-mentor-name" class="font-medium text-white"></span></span>
             </p>
           </div>
 
@@ -515,14 +515,14 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-semibold text-white">1. Выберите удобный день</h2>
-              <p class="text-xs text-slate-300/80 mt-0.5">Отчётный период: с 20 по 24 число. Чужие контакты скрыты.</p>
+              <p class="text-xs text-slate-300/80 mt-0.5">Отчётный период: с 20 по 27 число. Чужие контакты скрыты.</p>
             </div>
             <div class="text-xs text-slate-300/80 px-2.5 py-1 rounded-full bg-black/45 border border-white/10 glass-pill">
               Приём по <span id="slot-duration-label" class="font-semibold text-amber-200">15 мин</span>
             </div>
           </div>
 
-          <div id="day-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+          <div id="day-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         </div>
       </section>
 
@@ -1028,7 +1028,7 @@
     const STORAGE_KEY = 'sotskontrakt_app_v4';
     const nowDate = new Date();
     const currentMonthKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
-    const DAYS = [20, 21, 22, 23, 24].map(day => {
+    const DAYS = [20, 21, 22, 23, 24, 25, 26, 27].map(day => {
       const wd = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][new Date(nowDate.getFullYear(), nowDate.getMonth(), day).getDay()];
       return { day, weekday: wd };
     });
@@ -1042,7 +1042,7 @@
       endTime: '16:30',
       fridayEndTime: '15:30',
       duration: 15,
-      giftMessage: 'Чтобы отчётные дни с 20 по 24 число проходили легко, красиво и без путаницы в чате. Спасибо за поддержку и заботу о каждом из нас!',
+      giftMessage: 'Чтобы отчётные дни с 20 по 27 число проходили легко, красиво и без путаницы в чате. Спасибо за поддержку и заботу о каждом из нас!',
       giftSeen: false,
     };
 
@@ -1065,7 +1065,7 @@
     let adminSub = 'list';
     let adminViewMode = window.innerWidth < 640 ? 'cards' : 'table';
     const todayDateNum = new Date().getDate();
-    let selectedDay = (todayDateNum >= 20 && todayDateNum <= 24) ? todayDateNum : 20;
+    let selectedDay = (todayDateNum >= 20 && todayDateNum <= 27) ? todayDateNum : 20;
     let timeFilter = 'all';
     let adminDayFilter = 'all';
     let pendingSlot = null;
@@ -1078,8 +1078,8 @@
           const parsed = JSON.parse(raw);
           const mergedSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
           if (mergedSettings.mentorName === 'Елена Викторовна') mergedSettings.mentorName = '';
-          if (mergedSettings.giftMessage && mergedSettings.giftMessage.includes('с 21 по 24')) {
-            mergedSettings.giftMessage = mergedSettings.giftMessage.replace('с 21 по 24', 'с 20 по 24');
+          if (mergedSettings.giftMessage && (mergedSettings.giftMessage.includes('с 21 по 24') || mergedSettings.giftMessage.includes('с 20 по 24'))) {
+            mergedSettings.giftMessage = mergedSettings.giftMessage.replace('с 21 по 24', 'с 20 по 27').replace('с 20 по 24', 'с 20 по 27');
           }
           if (!mergedSettings.startTime) mergedSettings.startTime = '08:30';
           if (!mergedSettings.endTime) mergedSettings.endTime = '16:30';
@@ -1874,7 +1874,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sotskontrakt_20-24_${currentMonthName}.csv`;
+      a.download = `sotskontrakt_20-27_${currentMonthName}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Таблица CSV выгружена для Excel', 'success');
@@ -1886,7 +1886,7 @@
         showToast('Список записей пока пуст', 'info');
         return;
       }
-      let out = `📅 Расписание отчётности (Соцконтракт, 20–24 ${currentMonthName}):\n`;
+      let out = `📅 Расписание отчётности (Соцконтракт, 20–27 ${currentMonthName}):\n`;
       DAYS.forEach(d => {
         const items = sorted.filter(b => b.day === d.day);
         if (!items.length) return;
