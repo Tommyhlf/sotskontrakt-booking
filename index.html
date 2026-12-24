@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Соцконтракт" />
   <meta name="theme-color" content="#06080e" />
-  <title>Соцконтракт · Умная запись на отчёт</title>
+  <title>Соцконтракт · Сэсэгма Саномовна</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
@@ -1036,7 +1036,7 @@
     const currentMonthName = MONTHS_GEN[nowDate.getMonth()];
 
     const DEFAULT_SETTINGS = {
-      mentorName: '',
+      mentorName: 'Сэсэгма Саномовна',
       password: '2026',
       startTime: '08:30',
       endTime: '16:30',
@@ -1077,7 +1077,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           const mergedSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
-          if (mergedSettings.mentorName === 'Елена Викторовна') mergedSettings.mentorName = '';
+          if (!mergedSettings.mentorName || mergedSettings.mentorName === 'Елена Викторовна') mergedSettings.mentorName = 'Сэсэгма Саномовна';
           if (mergedSettings.giftMessage && (mergedSettings.giftMessage.includes('с 21 по 24') || mergedSettings.giftMessage.includes('с 20 по 24'))) {
             mergedSettings.giftMessage = mergedSettings.giftMessage.replace('с 21 по 24', 'с 20 по 27').replace('с 20 по 24', 'с 20 по 27');
           }
