@@ -284,9 +284,7 @@
       from { opacity: 0; transform: translateY(14px) scale(0.95); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .slot-card {
-      animation: slotPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
+    /* Smooth 3D scroll reveal handles entrance without re-render flicker */
     .slot-card:nth-child(6n+2) { animation-delay: 0.03s; }
     .slot-card:nth-child(6n+3) { animation-delay: 0.06s; }
     .slot-card:nth-child(6n+4) { animation-delay: 0.09s; }
@@ -1121,6 +1119,7 @@
         const data = await res.json();
         if (data && data.ok) {
           const prevIds = new Set(state.bookings.map(b => b.id));
+          const prevSnapshot = JSON.stringify(state.bookings) + JSON.stringify(state.settings);
           if (Array.isArray(data.bookings)) {
             const newlyAdded = data.bookings.filter(b => !prevIds.has(b.id));
             state.bookings = data.bookings;
@@ -1131,9 +1130,12 @@
           if (data.settings && data.settings.v === 4) {
             state.settings = { ...state.settings, ...data.settings };
           }
-          saveState();
-          if (currentView === 'user') renderUserView();
-          else if (adminUnlocked && adminSub === 'list') renderAdminView();
+          const nextSnapshot = JSON.stringify(state.bookings) + JSON.stringify(state.settings);
+          if (nextSnapshot !== prevSnapshot) {
+            saveState();
+            if (currentView === 'user') renderUserView();
+            else if (adminUnlocked && adminSub === 'list') renderAdminView();
+          }
         }
       } catch (e) {}
     }
